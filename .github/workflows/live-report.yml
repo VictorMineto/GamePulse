@@ -1,5 +1,9 @@
 name: Steam analytics report
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-report.yml'
   workflow_dispatch:
     inputs:
       pages:
@@ -7,7 +11,10 @@ on:
         default: '20'
         type: string
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: steam-report
+  cancel-in-progress: false
 jobs:
   collect:
     runs-on: ubuntu-latest
@@ -20,12 +27,25 @@ jobs:
       - run: pip install -e .
       - name: Collect and analyze
         env:
-          PAGES: ${{ inputs.pages }}
+          PAGES: ${{ inputs.pages || '20' }}
         run: |
           python -c 'import os; assert 1 <= int(os.environ["PAGES"]) <= 100'
           gamepulse collect --pages "$PAGES"
           gamepulse analyze --input data/collect.csv
+          python -c 'import json; d=json.load(open("reports/metrics.json")); assert d["source"]=="steam" and d["reviews"]>0'
       - uses: actions/upload-artifact@v4
         with:
           name: steam-report
           path: reports/
+      - name: Publish aggregate results
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p docs/results
+          cp reports/dashboard.png reports/metrics.json reports/daily.csv reports/forecast.csv reports/topics.csv docs/results/
+          python -c 'import datetime,json; from pathlib import Path; p=Path("docs/results/provenance.json"); p.write_text(json.dumps({"source":"Steam public review API","collected_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sampling":"recent English reviews","run_url":"https://github.com/" + __import__("os").environ["GITHUB_REPOSITORY"] + "/actions/runs/" + __import__("os").environ["GITHUB_RUN_ID"]},indent=2))'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/results
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish measured Steam review analytics"
+          git push origin HEAD:main
