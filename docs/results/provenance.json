@@ -1,0 +1,11 @@
+{
+  "source": "rexarski/Steam_Reviews_980k",
+  "revision": "6b8f106dd6ebcf5b01d5870da612a5e1d3028136",
+  "url": "https://huggingface.co/datasets/rexarski/Steam_Reviews_980k/resolve/6b8f106dd6ebcf5b01d5870da612a5e1d3028136/reviews.csv",
+  "sha256": "895e32f459eba5e4002528d69968b69b680041875042d891631acdf8aa85f0ae",
+  "sampling": "All available archive rows for the three app IDs; language not recorded",
+  "playtime_available": false,
+  "start_utc": "2017-03-26 06:22:03+00:00",
+  "end_utc": "2024-06-26 20:44:09+00:00",
+  "reviews": 20553
+}

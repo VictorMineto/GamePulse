@@ -1,0 +1,103 @@
+{
+  "source": "steam_archive",
+  "reviews": 20553,
+  "games": [
+    {
+      "game": "Apex Legends",
+      "reviews": 7509,
+      "positive_rate": 0.40684511919030497,
+      "wilson_ci95": [
+        0.3957844259695042,
+        0.41800107613802934
+      ],
+      "start": "2020-11-05 04:12:01+00:00",
+      "end": "2024-06-26 13:38:49+00:00"
+    },
+    {
+      "game": "Counter-Strike 2",
+      "reviews": 10000,
+      "positive_rate": 0.4688,
+      "wilson_ci95": [
+        0.4590331292402429,
+        0.47859083225808713
+      ],
+      "start": "2023-06-27 12:26:41+00:00",
+      "end": "2024-06-26 20:44:09+00:00"
+    },
+    {
+      "game": "PUBG",
+      "reviews": 3044,
+      "positive_rate": 0.5266097240473062,
+      "wilson_ci95": [
+        0.5088503471038508,
+        0.5443020239065111
+      ],
+      "start": "2017-03-26 06:22:03+00:00",
+      "end": "2024-06-26 16:54:43+00:00"
+    }
+  ],
+  "forecast": [
+    {
+      "game": "Apex Legends",
+      "n_test": 72,
+      "ridge_mae": 0.11337496205292835,
+      "naive_mae": 0.10999464008095722
+    },
+    {
+      "game": "Counter-Strike 2",
+      "n_test": 72,
+      "ridge_mae": 0.0807058558977863,
+      "naive_mae": 0.07560030647967811
+    },
+    {
+      "game": "PUBG",
+      "n_test": 71,
+      "ridge_mae": 0.1853597372434056,
+      "naive_mae": 0.24756808137089828
+    }
+  ],
+  "text_classifier": {
+    "status": "ok",
+    "train": 14050,
+    "test": 5600,
+    "cutoff": "2024-03-15 00:00:00+00:00",
+    "macro_f1": 0.8192351701294791,
+    "balanced_accuracy": 0.8205835891470099,
+    "majority_macro_f1": 0.35565527557243126
+  },
+  "observation_start": "2017-03-26 06:22:03+00:00",
+  "observation_end": "2024-06-26 20:44:09+00:00",
+  "experiment_design": [
+    {
+      "game": "Apex Legends",
+      "observed_review_rate": 0.40684511919030497,
+      "hypothetical_lift": 0.03,
+      "required_per_arm": 4253,
+      "note": "Planning only; no randomized intervention observed"
+    },
+    {
+      "game": "Counter-Strike 2",
+      "observed_review_rate": 0.4688,
+      "hypothetical_lift": 0.03,
+      "required_per_arm": 4355,
+      "note": "Planning only; no randomized intervention observed"
+    },
+    {
+      "game": "PUBG",
+      "observed_review_rate": 0.5266097240473062,
+      "hypothetical_lift": 0.03,
+      "required_per_arm": 4329,
+      "note": "Planning only; no randomized intervention observed"
+    }
+  ],
+  "event_study": {
+    "game": "Counter-Strike 2",
+    "event_date": "2023-09-27",
+    "status": "descriptive only",
+    "before_n": 172,
+    "after_n": 2208,
+    "before_rate": 0.7906976744186046,
+    "after_rate": 0.2653985507246377,
+    "difference": -0.5252991236939669
+  }
+}
