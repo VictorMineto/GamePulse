@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gamepulse"
+version = "0.1.0"
+description = "Reproducible gaming analytics from public Steam reviews"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24,<3", "pandas>=2.0,<3", "requests>=2.31,<3",
+  "duckdb>=1.0,<2", "scipy>=1.10,<2", "scikit-learn>=1.3,<2",
+  "matplotlib>=3.7,<4", "statsmodels>=0.14,<1",
+  "fastapi>=0.110,<1", "uvicorn>=0.27,<1"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "httpx>=0.27,<1"]
+
+[project.scripts]
+gamepulse = "gamepulse.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["gamepulse*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
