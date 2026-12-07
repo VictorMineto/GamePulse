@@ -1,0 +1,31 @@
+name: Steam analytics report
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: Review pages per game (maximum 100)
+        default: '20'
+        type: string
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e .
+      - name: Collect and analyze
+        env:
+          PAGES: ${{ inputs.pages }}
+        run: |
+          python -c 'import os; assert 1 <= int(os.environ["PAGES"]) <= 100'
+          gamepulse collect --pages "$PAGES"
+          gamepulse analyze --input data/collect.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steam-report
+          path: reports/
