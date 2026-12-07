@@ -1,14 +1,36 @@
 # GamePulse
 
-**Gaming analytics / Player feedback / Product experimentation**
+**Gaming Analytics & Player Intelligence**
 
-A Python data science project for understanding how players respond to competitive games. GamePulse turns public Steam reviews into reproducible product metrics, temporal forecasts and feedback themes.
+GamePulse is an end-to-end data science project that explores how competitive gaming communities respond to product changes, technical issues and the overall player experience. It transforms unstructured Steam reviews into structured product indicators, predictive models and statistical analyses that could support decisions in game development, live operations and product management.
 
-## Results
+The study focuses on three competitive multiplayer titles: **PUBG: BATTLEGROUNDS, Counter-Strike 2 and Apex Legends**. It combines data engineering, SQL analytics, natural language processing, time series forecasting and experimental design in a reproducible Python pipeline. Rather than relying on model accuracy alone, the project emphasizes actionable insights, chronological validation, comparison with simple baselines and transparent statistical limitations.
 
-**20,553 real Steam reviews / 3 competitive games / 2017–2024 historical sample**
+| Dataset | Coverage | NLP performance | Forecast improvement |
+|:---:|:---:|:---:|:---:|
+| **20,553** real reviews | **3** competitive games | **0.819** macro F1 | **25.1%** lower MAE for PUBG |
+| Historical Steam sample | 2017–2024 | Temporal test set | vs. persistence baseline |
 
-![GamePulse dashboard showing observed Steam review trends, feedback themes and one-step forecasts](docs/results/dashboard.png)
+[Full results](docs/results/FINDINGS.md) · [Data provenance](docs/results/provenance.json) · [Reproduce the study](#5-reproducibility)
+
+---
+
+## 1. Research objectives
+
+The project investigates four questions relevant to gaming product teams:
+
+| Product question | Analytical approach |
+|---|---|
+| How does player feedback evolve across competing titles? | SQL aggregation, weighted recommendation rates, weekly trends |
+| Which issues appear most frequently in negative reviews? | Keyword-based theme extraction and NLP classification |
+| Can future recommendation rates be forecast from historical observations? | Lagged features, Ridge regression, chronological evaluation |
+| How can teams assess releases and design future experiments? | Event-window analysis, confidence intervals and statistical power |
+
+## 2. Data and methodology
+
+### Data source
+
+The analysis uses the public [Steam Reviews 980k archive](https://huggingface.co/datasets/rexarski/Steam_Reviews_980k), pinned to revision `6b8f106dd6ebcf5b01d5870da612a5e1d3028136`. Reviews are filtered by game ID, normalized and deduplicated before being stored in DuckDB.
 
 | Game | Reviews | Positive recommendations | 95% Wilson interval |
 |---|---:|---:|---:|
@@ -16,121 +38,141 @@ A Python data science project for understanding how players respond to competiti
 | Counter-Strike 2 | 10,000 | 46.9% | 45.9–47.9% |
 | PUBG: BATTLEGROUNDS | 3,044 | 52.7% | 50.9–54.4% |
 
-### Model evaluation
+The full dataset spans March 2017 to June 2024, with unequal coverage across games. The archive does not record language or playtime. An optional [Steam API](https://partner.steamgames.com/doc/store/getreviews) collector supports live ingestion; the results in this report come exclusively from the historical archive.
 
-| Model | Held-out metric | Baseline |
-|---|---:|---:|
-| TF-IDF + logistic regression | Macro F1 **0.819** | Majority: 0.356 |
-| PUBG one-day Ridge forecast | MAE **18.54 pp** | Persistence: 24.76 pp |
-| Apex Legends one-day Ridge forecast | MAE 11.34 pp | Persistence: **11.00 pp** |
-| Counter-Strike 2 one-day Ridge forecast | MAE 8.07 pp | Persistence: **7.56 pp** |
+### System architecture
 
-The text model achieved 82.1% balanced accuracy on 5,600 held-out reviews after removing exact duplicates shared with training. The Ridge model improves on persistence for PUBG (about 25% lower MAE), but not for the other two games: a simple baseline remains the better choice there.
+![GamePulse system architecture from data sources through ingestion, SQL storage, analytical models and decision support](docs/figures/pipeline.svg)
 
-### Product insights
+The workflow separates ingestion, storage, modelling and reporting. DuckDB provides a queryable analytics layer, while Python handles statistical modelling, NLP and forecasting. Outputs include static figures, machine-readable metrics and an optional read-only FastAPI service.
 
-- Cheating is the most frequently matched negative-feedback theme among the four English keyword categories in all three games. For CS2, 32.4% of negative reviews contain a matching expression; for PUBG, 31.3%. These matches are signals for investigation, not verified complaint labels.
-- Around the CS2 launch on September 27, 2023, positive recommendations in the observed 14-day windows dropped from 79.1% (172 reviews) to 26.5% (2,208 reviews). The sample composition changed substantially; this is descriptive, not a causal estimate.
-- An experiment targeting a 3 percentage-point absolute improvement in the observed recommendation rate would require approximately 4,253–4,355 independent observations per arm under the specified power assumptions. No actual randomized experiment is claimed.
+## 3. Results
 
-[Full findings](docs/results/FINDINGS.md) · [Metrics](docs/results/metrics.json) · [Data provenance](docs/results/provenance.json) · [Successful execution](https://github.com/VictorMineto/GamePulse/actions/runs/47815502016)
+### 3.1 Player feedback and market signals
 
-The study uses the [Steam Reviews 980k archive](https://huggingface.co/datasets/rexarski/Steam_Reviews_980k), pinned to revision `6b8f106dd6ebcf5b01d5870da612a5e1d3028136`. These are historical, self-selected review samples with different coverage across games, not current sentiment estimates or representative population comparisons. The archive does not record review language or playtime.
+![Weekly recommendation rates and review volumes for the three games](docs/figures/weekly-trends.svg)
 
-## Pipeline
+*Figure 1. Weekly positive recommendation rates and observed review volumes across the common analysis window.*
 
-```mermaid
-flowchart LR
-    A[Steam API or pinned archive] --> B[Validation and deduplication]
-    B --> C[(DuckDB)]
-    C --> D[SQL product metrics]
-    C --> E[Temporal forecasting]
-    C --> F[NLP feedback analysis]
-    D --> G[Dashboard and API]
-    E --> G
-    F --> G
-    H[A/B experiment planning] --> G
-```
+Weekly rates are calculated as total positive recommendations divided by total observed reviews, rather than averaging daily percentages. Weeks with fewer than ten reviews are omitted from the rate curves. The review-volume panel helps distinguish changes in sentiment from changes in sample size.
 
-## Product questions
+### 3.2 Feedback intelligence
 
-| Question | Approach |
+![Negative review theme prevalence by game](docs/figures/feedback-topics.svg)
+
+*Figure 2. Share of negative reviews containing English expressions associated with four product issues.*
+
+Cheating is the most frequently matched theme across the three titles. It appears in **32.4%** of negative CS2 reviews and **31.3%** of negative PUBG reviews. Matchmaking is a comparatively prominent tracked theme in Apex Legends (8.8%).
+
+These results provide hypotheses for further investigation by product teams. Keyword matches are not verified complaint labels, and themes can overlap.
+
+### 3.3 Predictive modelling
+
+![NLP and time series model benchmarks](docs/figures/model-benchmarks.svg)
+
+*Figure 3. Out-of-sample predictive performance against simple baselines.*
+
+**Text classification.** A TF-IDF and logistic regression pipeline predicts the binary Steam recommendation label from review text. Evaluation uses a chronological split and removes test texts that appear verbatim in training. On 5,600 held-out reviews, the model achieves 0.819 macro F1 and 82.1% balanced accuracy.
+
+**Time series forecasting.** Ridge regression predicts the next day's recommendation rate using lagged observations. The chronological test set is evaluated in a rolling one-step-ahead setting and compared with persistence (the previous day's rate).
+
+| Game | Test days | Ridge MAE (pp) | Persistence MAE (pp) | Preferred model |
+|---|---:|---:|---:|---|
+| Apex Legends | 72 | 11.34 | **11.00** | Persistence |
+| Counter-Strike 2 | 72 | 8.07 | **7.56** | Persistence |
+| PUBG | 71 | **18.54** | 24.76 | Ridge |
+
+Ridge reduces PUBG forecasting error by approximately 25.1%, but does not outperform persistence for the other two games. Model complexity is therefore not universally beneficial.
+
+### 3.4 Release analysis
+
+![Before and after recommendation rates around the Counter-Strike 2 launch](docs/figures/release-analysis.svg)
+
+*Figure 4. Descriptive comparison of the 14-day windows before and after the CS2 launch on September 27, 2023.*
+
+The observed recommendation rate falls by 52.53 percentage points, alongside a sharp increase in review volume. This is a useful signal for post-release investigation, not an estimate of the launch's causal effect.
+
+### 3.5 Experiment planning
+
+Using observed recommendation rates as illustrative baselines, a two-sided test with a 5% significance level, 80% power, equal groups and a target absolute lift of three percentage points requires:
+
+| Game | Baseline rate | Target lift | Required observations per arm |
+|---|---:|---:|---:|
+| Apex Legends | 40.7% | +3 pp | 4,253 |
+| Counter-Strike 2 | 46.9% | +3 pp | 4,355 |
+| PUBG | 52.7% | +3 pp | 4,329 |
+
+This is a hypothetical power calculation under independent binary observations, not a completed A/B experiment. A real product experiment would require randomized assignment, appropriate player-level outcomes and an assessment of repeated observations.
+
+## 4. Product implications
+
+| Finding | Suggested next step |
 |---|---|
-| Which games receive more negative feedback? | Review-weighted SQL metrics, Wilson intervals |
-| What are players complaining about? | Multi-label keyword themes, TF-IDF and logistic regression |
-| Can tomorrow's recommendation rate be predicted? | Lagged features, Ridge regression, chronological holdout and persistence baseline |
-| Did feedback change around a release? | Before/after event study, descriptive only |
-| How large should a product experiment be? | Power analysis, two-proportion tests and confidence intervals |
+| Cheating-related expressions dominate tracked negative themes | Validate the signal with player research and anti-cheat telemetry |
+| Apex Legends has a relatively high matchmaking keyword rate | Examine matchmaking quality metrics and player cohorts |
+| CS2 shows a large post-launch feedback discontinuity | Investigate release issues while accounting for changes in review composition |
+| Ridge improves PUBG forecasts only | Select forecasting methods per game using out-of-sample performance |
 
-## Quick start
+**Study limitations.** Steam reviewers are self-selected, and archive coverage differs by game and period. Recommendation rates do not measure retention, revenue or active-player satisfaction. Wilson intervals describe binomial sampling uncertainty only, not selection bias. Observational comparisons cannot establish causality, and the archive lacks randomized assignments, verified topic labels and language metadata. The study is independent of the publishers and does not use Tencent internal data or PUBG Mobile telemetry.
+
+## 5. Reproducibility
 
 Python 3.10+.
 
 ```bash
+git clone https://github.com/VictorMineto/GamePulse.git
+cd GamePulse
 pip install -e ".[dev]"
 gamepulse archive
 gamepulse analyze --input data/archive.csv
 pytest -q
 ```
 
-The default example uses the historical real-data archive. The generated dashboard and metrics are saved in `reports/`. The optional `gamepulse demo` command generates 18,900 synthetic reviews solely for offline testing.
+The historical dataset is downloaded from the pinned revision and its SHA-256 hash is recorded. Raw review text is not committed to this repository. The optional `gamepulse demo` command generates synthetic fixtures for offline tests only.
 
-### Real data
-
-Reproduce the historical study (downloads the source CSV; no raw reviews are committed):
-
-```bash
-gamepulse archive
-gamepulse analyze --input data/archive.csv
-```
-
-Optional live collection:
+For live collection (subject to Steam availability):
 
 ```bash
 gamepulse collect --pages 50
 gamepulse analyze --input data/collect.csv
 ```
 
-Default games: PUBG: BATTLEGROUNDS, Apex Legends and Counter-Strike 2. Collection uses recent English reviews, up to 100 per page, with retries, timeouts and throttling. No Steam account identifiers are retained. The API may return fewer reviews than requested.
-
-To examine a release, supply a verified release date:
-
-```bash
-gamepulse event --input data/collect.csv --game PUBG --date YYYY-MM-DD
-```
-
-To serve aggregate metrics locally:
+Start the read-only analytics API:
 
 ```bash
 uvicorn gamepulse.api:app
 ```
 
-Open http://127.0.0.1:8000/docs for the API documentation.
+Interactive API documentation: http://127.0.0.1:8000/docs.
 
-## Evaluation
+The report figures are generated from the committed aggregate files, without re-training models or downloading data. To regenerate this visual snapshot with Node.js:
 
-Forecasts use a chronological 80/20 split with lagged observations only. Evaluation is rolling one-step ahead, not a recursive long-horizon prediction. MAE is compared with a persistence baseline. The text classifier removes exact training-text duplicates from the temporal holdout and reports macro F1 and balanced accuracy alongside a majority baseline. Repeated synthetic templates deliberately do not yield a meaningful NLP score.
-
-The experiment module uses observed recommendation rates to plan a hypothetical randomized test with a 3 percentage-point lift. Actual A/B outcomes are not available. Synthetic experiment outcomes are confined to the test fixture.
-
-## Limitations
-
-- Public reviews are self-selected and do not measure retention, revenue or active-player satisfaction.
-- Recent-review sampling varies across games; review activity is not a player count.
-- Keyword topics overlap and are not validated human annotations.
-- Observational release comparisons cannot establish causality.
-- Steam data are not Tencent internal data or PUBG Mobile telemetry.
-- Historical archive coverage and collection method may differ by game. The archive has no language or playtime field; English keyword rates are exploratory. The live API may return a non-JSON response. Live collection is optional; the reported results come from the historical archive.
-
-## Repository
-
-```text
-gamepulse/     Ingestion, warehouse, models, experiments, reporting, API
-sql/           Product analytics queries
-tests/         Offline unit and integration tests
-.github/       CI and on-demand live report workflow
+```bash
+node scripts/render_report.mjs
 ```
 
-Data source: [Steam review API documentation](https://partner.steamgames.com/doc/store/getreviews).
+| Artifact | Description |
+|---|---|
+| [Findings](docs/results/FINDINGS.md) | Detailed analytical report |
+| [Metrics](docs/results/metrics.json) | Model scores and summary statistics |
+| [Daily aggregates](docs/results/daily.csv) | SQL-derived daily indicators |
+| [Forecasts](docs/results/forecast.csv) | Held-out predictions and baseline |
+| [Topics](docs/results/topics.csv) | Negative review keyword counts |
+| [Provenance](docs/results/provenance.json) | Dataset revision, hash and coverage |
+| [Execution log](https://github.com/VictorMineto/GamePulse/actions/runs/47815502016) | Successful real-data pipeline run |
 
-This independent portfolio project was developed with AI assistance. It is not affiliated with any game publisher.
+## 6. Repository structure
+
+```text
+gamepulse/        Data ingestion, DuckDB, models, experiments, reporting, API
+sql/              Product analytics queries
+tests/            Unit and integration tests
+scripts/          Reproducible report figure generation
+docs/figures/      Publication-style SVG graphics
+docs/results/      Measured results and provenance
+.github/workflows/ CI and real-data execution
+```
+
+**Stack:** Python, SQL, DuckDB, pandas, NumPy, scikit-learn, SciPy, statsmodels, Matplotlib, FastAPI, pytest.
+
+This independent portfolio project was developed with AI assistance.
