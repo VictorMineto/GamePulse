@@ -1,6 +1,6 @@
 # GamePulse
 
-**Gaming Analytics & Player Intelligence**
+**Gaming Analytics**
 
 GamePulse is an end-to-end data science project that explores how competitive gaming communities respond to product changes, technical issues and the overall player experience. It transforms unstructured Steam reviews into structured product indicators, predictive models and statistical analyses that could support decisions in game development, live operations and product management.
 
@@ -10,8 +10,6 @@ The study focuses on three competitive multiplayer titles: **PUBG: BATTLEGROUNDS
 |:---:|:---:|:---:|:---:|
 | **20,553** real reviews | **3** competitive games | **0.819** macro F1 | **25.1%** lower MAE for PUBG |
 | Historical Steam sample | 2017–2024 | Temporal test set | vs. persistence baseline |
-
-[Full results](docs/results/FINDINGS.md) · [Data provenance](docs/results/provenance.json) · [Reproduce the study](#5-reproducibility)
 
 ---
 
@@ -72,9 +70,9 @@ These results provide hypotheses for further investigation by product teams. Key
 
 *Figure 3. Out-of-sample predictive performance against simple baselines.*
 
-**Text classification.** A TF-IDF and logistic regression pipeline predicts the binary Steam recommendation label from review text. Evaluation uses a chronological split and removes test texts that appear verbatim in training. On 5,600 held-out reviews, the model achieves 0.819 macro F1 and 82.1% balanced accuracy.
+**Text classification :** A TF-IDF and logistic regression pipeline predicts the binary Steam recommendation label from review text. Evaluation uses a chronological split and removes test texts that appear verbatim in training. On 5,600 held-out reviews, the model achieves 0.819 macro F1 and 82.1% balanced accuracy.
 
-**Time series forecasting.** Ridge regression predicts the next day's recommendation rate using lagged observations. The chronological test set is evaluated in a rolling one-step-ahead setting and compared with persistence (the previous day's rate).
+**Time series forecasting :** Ridge regression predicts the next day's recommendation rate using lagged observations. The chronological test set is evaluated in a rolling one-step-ahead setting and compared with persistence (the previous day's rate).
 
 | Game | Test days | Ridge MAE (pp) | Persistence MAE (pp) | Preferred model |
 |---|---:|---:|---:|---|
@@ -151,17 +149,7 @@ The report figures are generated from the committed aggregate files, without re-
 node scripts/render_report.mjs
 ```
 
-| Artifact | Description |
-|---|---|
-| [Findings](docs/results/FINDINGS.md) | Detailed analytical report |
-| [Metrics](docs/results/metrics.json) | Model scores and summary statistics |
-| [Daily aggregates](docs/results/daily.csv) | SQL-derived daily indicators |
-| [Forecasts](docs/results/forecast.csv) | Held-out predictions and baseline |
-| [Topics](docs/results/topics.csv) | Negative review keyword counts |
-| [Provenance](docs/results/provenance.json) | Dataset revision, hash and coverage |
-| [Execution log](https://github.com/VictorMineto/GamePulse/actions/runs/47815502016) | Successful real-data pipeline run |
-
-## 6. Repository structure
+## 5. Repository structure
 
 ```text
 gamepulse/        Data ingestion, DuckDB, models, experiments, reporting, API
@@ -174,5 +162,3 @@ docs/results/      Measured results and provenance
 ```
 
 **Stack:** Python, SQL, DuckDB, pandas, NumPy, scikit-learn, SciPy, statsmodels, Matplotlib, FastAPI, pytest.
-
-This independent portfolio project was developed with AI assistance.
