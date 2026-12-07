@@ -4,11 +4,15 @@
 
 A Python data science project for understanding how players respond to competitive games. GamePulse turns public Steam reviews into reproducible product metrics, temporal forecasts and feedback themes.
 
+## Results
+
+The reproducible historical study uses the [Steam Reviews 980k archive](https://huggingface.co/datasets/rexarski/Steam_Reviews_980k), pinned to revision `6b8f106dd6ebcf5b01d5870da612a5e1d3028136`. The real-data workflow publishes the measured dashboard, metrics, and product findings in [docs/results](docs/results) on successful completion. This archive is not live data; its language and playtime are unavailable.
+
 ## Pipeline
 
 ```mermaid
 flowchart LR
-    A[Steam Reviews API] --> B[Validation and deduplication]
+    A[Steam API or pinned archive] --> B[Validation and deduplication]
     B --> C[(DuckDB)]
     C --> D[SQL product metrics]
     C --> E[Temporal forecasting]
@@ -44,6 +48,15 @@ The demo contains 18,900 **synthetic** reviews across three games. It is a deter
 
 ### Real data
 
+Reproduce the historical study (downloads the source CSV; no raw reviews are committed):
+
+```bash
+gamepulse archive
+gamepulse analyze --input data/archive.csv
+```
+
+Optional live collection:
+
 ```bash
 gamepulse collect --pages 50
 gamepulse analyze --input data/collect.csv
@@ -69,7 +82,7 @@ Open http://127.0.0.1:8000/docs for the API documentation.
 
 Forecasts use a chronological 80/20 split with lagged observations only. Evaluation is rolling one-step ahead, not a recursive long-horizon prediction. MAE is compared with a persistence baseline. The text classifier removes exact training-text duplicates from the temporal holdout and reports macro F1 and balanced accuracy alongside a majority baseline. Repeated synthetic templates deliberately do not yield a meaningful NLP score.
 
-The experiment module computes sample size for a prespecified absolute lift and analyzes a simulated randomized two-arm experiment. This is separate from observational Steam review analysis.
+The experiment module uses observed recommendation rates to plan a hypothetical randomized test with a 3 percentage-point lift. Actual A/B outcomes are not available. Synthetic experiment outcomes are confined to the test fixture.
 
 ## Limitations
 
@@ -78,7 +91,7 @@ The experiment module computes sample size for a prespecified absolute lift and 
 - Keyword topics overlap and are not validated human annotations.
 - Observational release comparisons cannot establish causality.
 - Steam data are not Tencent internal data or PUBG Mobile telemetry.
-- Live collection and evaluation must be run before making empirical claims. No live results are asserted here.
+- Historical archive coverage and collection method may differ by game. The archive has no language or playtime field; English keyword rates are exploratory. The live API may return a non-JSON response. No metrics are asserted until a successful real-data run.
 
 ## Repository
 

@@ -16,6 +16,10 @@ def main():
         if name=="collect":
             p.add_argument("--pages",type=int,default=20)
             p.add_argument("--apps",type=int,nargs="+",default=list(GAMES))
+    p = sub.add_parser("archive")
+    p.add_argument("--csv",type=Path,default=Path("data/archive_raw.csv"))
+    p.add_argument("--out",type=Path,default=Path("data/archive.csv"))
+    p.add_argument("--provenance",type=Path,default=Path("data/provenance.json"))
     p = sub.add_parser("analyze")
     p.add_argument("--input",type=Path,required=True)
     p.add_argument("--database",type=Path,default=Path("data/gamepulse.duckdb"))
@@ -26,6 +30,16 @@ def main():
     p.add_argument("--date",required=True)
     p.add_argument("--window",type=int,default=14)
     args = parser.parse_args()
+    if args.command == "archive":
+        from .archive import download, import_archive, provenance
+        path = args.csv if args.csv.is_file() else download(args.csv)
+        frame = validate(import_archive(path))
+        args.out.parent.mkdir(parents=True,exist_ok=True)
+        frame.to_csv(args.out,index=False)
+        args.provenance.parent.mkdir(parents=True,exist_ok=True)
+        args.provenance.write_text(json.dumps(provenance(path,frame),indent=2),encoding="utf-8")
+        print(f"Imported {len(frame)} archived Steam reviews")
+        return
     if args.command in ("demo","collect"):
         frame = demo() if args.command=="demo" else pd.concat([collect(app,args.pages) for app in args.apps],ignore_index=True)
         frame = validate(frame)

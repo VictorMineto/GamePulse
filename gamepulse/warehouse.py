@@ -10,7 +10,7 @@ def validate(frame):
     frame.text = frame.text.fillna("").astype(str)
     if frame.empty or frame[["app_id","game","review_id","timestamp","source"]].isna().any().any():
         raise ValueError("Empty dataset or missing keys")
-    if not frame.positive.isin([0,1]).all() or not frame.source.isin(["steam","synthetic"]).all():
+    if not frame.positive.isin([0,1]).all() or not frame.source.isin(["steam","steam_archive","synthetic"]).all():
         raise ValueError("Invalid labels or source")
     if frame.source.nunique() != 1:
         raise ValueError("Never mix synthetic and live observations")

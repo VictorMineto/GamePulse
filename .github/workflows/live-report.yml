@@ -6,8 +6,13 @@ on:
       - '.github/workflows/live-report.yml'
   workflow_dispatch:
     inputs:
+      source:
+        description: Dataset source
+        type: choice
+        options: [archive, live]
+        default: archive
       pages:
-        description: Review pages per game (maximum 100)
+        description: Live review pages per game (maximum 100)
         default: '20'
         type: string
 permissions:
@@ -24,15 +29,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install -e .
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
       - name: Collect and analyze
         env:
+          SOURCE: ${{ inputs.source || 'archive' }}
           PAGES: ${{ inputs.pages || '20' }}
         run: |
-          python -c 'import os; assert 1 <= int(os.environ["PAGES"]) <= 100'
-          gamepulse collect --pages "$PAGES"
-          gamepulse analyze --input data/collect.csv
-          python -c 'import json; d=json.load(open("reports/metrics.json")); assert d["source"]=="steam" and d["reviews"]>0'
+          if [ "$SOURCE" = "live" ]; then
+            python -c 'import os; assert 1 <= int(os.environ["PAGES"]) <= 100'
+            gamepulse collect --pages "$PAGES"
+            gamepulse analyze --input data/collect.csv
+            python -c 'import datetime,json; from pathlib import Path; Path("data/provenance.json").write_text(json.dumps({"source":"Steam public review API","collected_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sampling":"recent English reviews"},indent=2))'
+          else
+            gamepulse archive
+            gamepulse analyze --input data/archive.csv
+          fi
+          python -c 'import json; d=json.load(open("reports/metrics.json")); assert d["source"] in ("steam","steam_archive") and len(d["games"])==3 and d["reviews"]>0'
+          cp data/provenance.json reports/
       - uses: actions/upload-artifact@v4
         with:
           name: steam-report
@@ -41,8 +55,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p docs/results
-          cp reports/dashboard.png reports/metrics.json reports/daily.csv reports/forecast.csv reports/topics.csv docs/results/
-          python -c 'import datetime,json; from pathlib import Path; p=Path("docs/results/provenance.json"); p.write_text(json.dumps({"source":"Steam public review API","collected_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sampling":"recent English reviews","run_url":"https://github.com/" + __import__("os").environ["GITHUB_REPOSITORY"] + "/actions/runs/" + __import__("os").environ["GITHUB_RUN_ID"]},indent=2))'
+          cp reports/dashboard.png reports/metrics.json reports/daily.csv reports/forecast.csv reports/topics.csv reports/provenance.json reports/FINDINGS.md docs/results/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/results

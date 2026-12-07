@@ -5,27 +5,39 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from .analysis import forecast, forecast_metrics, topic_rates, text_classifier, wilson
-from .experiments import demo_experiment
+from .experiments import demo_experiment, sample_size, event_study
 from .warehouse import daily
 
 def report(reviews, database, output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     source = reviews.source.iloc[0]
-    label = "SYNTHETIC DEMO" if source == "synthetic" else "Steam reviews"
+    label = {"synthetic":"SYNTHETIC DEMO","steam":"Live Steam reviews","steam_archive":"Historical Steam review archive"}[source]
     metrics = daily(database)
     predictions = forecast(metrics)
     topics = topic_rates(reviews)
     summary = {"source":source,"reviews":len(reviews),"games":[],
                "forecast":forecast_metrics(predictions),
                "text_classifier":text_classifier(reviews),
-               "experiment":demo_experiment()}
+               "observation_start":str(reviews.timestamp.min()),"observation_end":str(reviews.timestamp.max())}
+    if source == "synthetic":
+        summary["experiment"] = demo_experiment()
+    else:
+        summary["experiment_design"] = [{"game":game,"observed_review_rate":float(g.positive.mean()),
+            "hypothetical_lift":.03,"required_per_arm":sample_size(float(g.positive.mean()),.03),
+            "note":"Planning only; no randomized intervention observed"}
+            for game,g in reviews.groupby("game") if 0 < g.positive.mean() < .97]
+        summary["event_study"] = {"game":"Counter-Strike 2","event_date":"2023-09-27",
+            **event_study(reviews,"Counter-Strike 2","2023-09-27")}
     for game, g in reviews.groupby("game"):
         n, k = len(g), int(g.positive.sum())
         summary["games"].append({"game":game,"reviews":n,"positive_rate":k/n,
-                                 "wilson_ci95":wilson(k,n)})
+                                 "wilson_ci95":wilson(k,n),"start":str(g.timestamp.min()),"end":str(g.timestamp.max())})
     (output/"metrics.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
     metrics.to_csv(output/"daily.csv",index=False)
+    if source != "synthetic":
+        from .publish import write_summary
+        write_summary(summary,topics,output/"FINDINGS.md")
     predictions.to_csv(output/"forecast.csv",index=False)
     topics.to_csv(output/"topics.csv",index=False)
     plt.style.use("dark_background")

@@ -20,7 +20,10 @@ def collect(app_id, pages=20, pause=1.0):
                         "purchase_type": "all", "num_per_page": 100, "cursor": cursor},
                 timeout=30)
             response.raise_for_status()
-            payload = response.json()
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                raise RuntimeError(f"Steam returned non-JSON for app {app_id}; use the documented historical archive if necessary") from exc
             if payload.get("success") != 1:
                 raise RuntimeError("Steam returned an unsuccessful response")
             reviews = payload.get("reviews", [])
