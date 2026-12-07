@@ -6,7 +6,36 @@ A Python data science project for understanding how players respond to competiti
 
 ## Results
 
-The reproducible historical study uses the [Steam Reviews 980k archive](https://huggingface.co/datasets/rexarski/Steam_Reviews_980k), pinned to revision `6b8f106dd6ebcf5b01d5870da612a5e1d3028136`. The real-data workflow publishes the measured dashboard, metrics, and product findings in [docs/results](docs/results) on successful completion. This archive is not live data; its language and playtime are unavailable.
+**20,553 real Steam reviews / 3 competitive games / 2017–2024 historical sample**
+
+![GamePulse dashboard showing observed Steam review trends, feedback themes and one-step forecasts](docs/results/dashboard.png)
+
+| Game | Reviews | Positive recommendations | 95% Wilson interval |
+|---|---:|---:|---:|
+| Apex Legends | 7,509 | 40.7% | 39.6–41.8% |
+| Counter-Strike 2 | 10,000 | 46.9% | 45.9–47.9% |
+| PUBG: BATTLEGROUNDS | 3,044 | 52.7% | 50.9–54.4% |
+
+### Model evaluation
+
+| Model | Held-out metric | Baseline |
+|---|---:|---:|
+| TF-IDF + logistic regression | Macro F1 **0.819** | Majority: 0.356 |
+| PUBG one-day Ridge forecast | MAE **18.54 pp** | Persistence: 24.76 pp |
+| Apex Legends one-day Ridge forecast | MAE 11.34 pp | Persistence: **11.00 pp** |
+| Counter-Strike 2 one-day Ridge forecast | MAE 8.07 pp | Persistence: **7.56 pp** |
+
+The text model achieved 82.1% balanced accuracy on 5,600 held-out reviews after removing exact duplicates shared with training. The Ridge model improves on persistence for PUBG (about 25% lower MAE), but not for the other two games: a simple baseline remains the better choice there.
+
+### Product insights
+
+- Cheating is the most frequently matched negative-feedback theme among the four English keyword categories in all three games. For CS2, 32.4% of negative reviews contain a matching expression; for PUBG, 31.3%. These matches are signals for investigation, not verified complaint labels.
+- Around the CS2 launch on September 27, 2023, positive recommendations in the observed 14-day windows dropped from 79.1% (172 reviews) to 26.5% (2,208 reviews). The sample composition changed substantially; this is descriptive, not a causal estimate.
+- An experiment targeting a 3 percentage-point absolute improvement in the observed recommendation rate would require approximately 4,253–4,355 independent observations per arm under the specified power assumptions. No actual randomized experiment is claimed.
+
+[Full findings](docs/results/FINDINGS.md) · [Metrics](docs/results/metrics.json) · [Data provenance](docs/results/provenance.json) · [Successful execution](https://github.com/VictorMineto/GamePulse/actions/runs/47815502016)
+
+The study uses the [Steam Reviews 980k archive](https://huggingface.co/datasets/rexarski/Steam_Reviews_980k), pinned to revision `6b8f106dd6ebcf5b01d5870da612a5e1d3028136`. These are historical, self-selected review samples with different coverage across games, not current sentiment estimates or representative population comparisons. The archive does not record review language or playtime.
 
 ## Pipeline
 
@@ -39,12 +68,12 @@ Python 3.10+.
 
 ```bash
 pip install -e ".[dev]"
-gamepulse demo
-gamepulse analyze --input data/demo.csv
+gamepulse archive
+gamepulse analyze --input data/archive.csv
 pytest -q
 ```
 
-The demo contains 18,900 **synthetic** reviews across three games. It is a deterministic integration fixture, not evidence about real players. The generated dashboard and metrics are saved in `reports/`. GitHub Actions also generates a downloadable demo report.
+The default example uses the historical real-data archive. The generated dashboard and metrics are saved in `reports/`. The optional `gamepulse demo` command generates 18,900 synthetic reviews solely for offline testing.
 
 ### Real data
 
@@ -91,7 +120,7 @@ The experiment module uses observed recommendation rates to plan a hypothetical 
 - Keyword topics overlap and are not validated human annotations.
 - Observational release comparisons cannot establish causality.
 - Steam data are not Tencent internal data or PUBG Mobile telemetry.
-- Historical archive coverage and collection method may differ by game. The archive has no language or playtime field; English keyword rates are exploratory. The live API may return a non-JSON response. No metrics are asserted until a successful real-data run.
+- Historical archive coverage and collection method may differ by game. The archive has no language or playtime field; English keyword rates are exploratory. The live API may return a non-JSON response. Live collection is optional; the reported results come from the historical archive.
 
 ## Repository
 
